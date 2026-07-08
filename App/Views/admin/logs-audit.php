@@ -6,8 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NDIGITMARKET Admin · Logs & Audit Trail</title>
     <link rel="icon" type="image/png" href="/ndigitmarket/assets/images/favi.png">
-
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/CSS/app.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
@@ -17,11 +15,7 @@
 <body>
     <?php $currentPage = 'logs-audit';
     require_once __DIR__ . '/../components/sidebar.php'; ?>
-
-
     <main class="md:ml-[280px] min-h-screen p-4 md:p-8 transition-all">
-
-        <!-- HEADER -->
         <header class="flex items-center justify-between mb-6 bg-white/80 backdrop-blur-sm sticky top-0 z-30 py-4 px-4 md:px-6 rounded-2xl shadow-sm border border-gray-100/50">
             <div class="flex items-center gap-4">
                 <button id="hamburgerBtn" class="md:hidden w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 transition flex items-center justify-center text-gray-700">

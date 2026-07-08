@@ -196,6 +196,15 @@ $currentPage = $currentPage ?? '';
                     <i class="fas fa-history"></i> Logs & audit trail
                 </a>
 
+                <h4 class="mt-5 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                    Mon Compte
+                </h4>
+
+                <a href="<?= BASE_URL ?>/index.php?route=admin/profil"
+                    class="sidebar-link <?= $currentPage === 'profil' ? 'active' : '' ?>">
+                    <i class="fas fa-user-circle"></i> Profil
+                </a>
+
             <?php endif; ?>
         </nav>
         <div class="mt-8 pt-6 border-t border-gray-100">

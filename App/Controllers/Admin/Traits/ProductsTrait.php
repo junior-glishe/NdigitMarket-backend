@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * NDIGITMARKET - Admin trait: Products
+ */
+
 namespace App\Controllers\Admin\Traits;
 
 trait ProductsTrait
@@ -376,6 +380,35 @@ trait ProductsTrait
     }
 
     // === NOUVEAU : Charger les détails d'un produit en AJAX ===
+    /**
+     * AJAX - Recherche de vendeurs pour l'autocomplétion.
+     */
+    public function searchVendors(): void
+    {
+        $this->checkAuth();
+
+        $q = trim((string) ($_GET['q'] ?? ''));
+        if (strlen($q) < 2) {
+            $this->jsonResponse(['success' => true, 'vendors' => []]);
+            return;
+        }
+
+        $db = \Database::getConnection();
+        $searchTerm = '%' . $q . '%';
+        $stmt = $db->prepare("
+            SELECT id_uti AS id, nom, prenom, email,
+                   CONCAT(COALESCE(prenom, ''), ' ', COALESCE(nom, '')) AS full_name
+            FROM utilisateur
+            WHERE (type = 'pro' OR type = 'admin')
+              AND (nom LIKE ? OR prenom LIKE ? OR CONCAT(COALESCE(prenom, ''), ' ', COALESCE(nom, '')) LIKE ?)
+            LIMIT 15
+        ");
+        $stmt->execute([$searchTerm, $searchTerm, $searchTerm]);
+        $vendors = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $this->jsonResponse(['success' => true, 'vendors' => $vendors]);
+    }
+
     public function getProductDetails(): void
     {
         $this->checkAuth();

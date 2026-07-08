@@ -1,4 +1,5 @@
 <?php
+
 /**
  * NDIGITMARKET - Admin trait: PageDispatch
  *
@@ -29,6 +30,7 @@ trait PageDispatchTrait
             'avis-commentaires'       => ['view' => 'avis-commentaires.php',        'method' => 'reviews'],
             'parametres-systeme'      => ['view' => 'parametres-systeme.php',       'method' => 'settings'],
             'logs-audit'              => ['view' => 'logs-audit.php',               'method' => 'logs'],
+            'profil'                  => ['view' => 'profil.php',                   'method' => 'profil'],
         ];
 
         if (!isset($allowed[$pageName])) {

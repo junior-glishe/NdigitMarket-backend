@@ -1,10 +1,7 @@
 <?php
+
 /**
  * NDIGITMARKET - Admin trait: Reviews
- *
- * Fait partie du refactor du monolithique AdminController.
- * Chaque trait regroupe les méthodes d'un même domaine metier.
- * Le comportement des méthodes est identique à la version d'origine.
  */
 
 namespace App\Controllers\Admin\Traits;

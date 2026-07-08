@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="../assets/CSS/style.css">
     <link rel="icon" type="image/png" href="/ndigitmarket/assets/images/favi.png">
     <meta name="description" content="Connectez-vous à votre espace .">
-
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -25,10 +24,8 @@
             }
         };
     </script>
-
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-
 </head>
 
 <body class="bg-gradient-custom min-h-screen">
@@ -40,7 +37,6 @@
         session_start();
     }
 
-    // Déconnexion
     if (isset($_GET['logout'])) {
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
@@ -67,7 +63,6 @@
 
 
     if (isset($_POST['envoyer'])) {
-        // Récupérer et nettoyer les données
         $email = isset($_POST['email']) ? trim($_POST['email']) : '';
         $mdp = isset($_POST['mdp']) ? $_POST['mdp'] : '';
 
@@ -81,22 +76,14 @@
                 require_once __DIR__ . '/../config/database.php';
                 require_once __DIR__ . '/../App/Models/AdminModel.php';
 
-                // Instancier le modèle Admin
                 $adminModel = new AdminModel();
-
-                // Chercher l'admin par email
                 $admin = $adminModel->findByEmail($email);
 
                 if ($admin) {
-                    // Vérifier le mot de passe (hashé ou en clair)
                     $passwordValid = false;
-
-                    // Vérifier si le mot de passe est hashé
                     if (password_verify($mdp, $admin['mdp'])) {
                         $passwordValid = true;
-                    }
-                    // Vérifier si le mot de passe est en clair (migration douce vers le hash)
-                    elseif ($mdp === $admin['mdp']) {
+                    } elseif ($mdp === $admin['mdp']) {
                         $adminId = $admin['id_gestion'] ?? $admin['id'] ?? null;
                         $hashedPassword = password_hash($mdp, PASSWORD_DEFAULT);
                         if ($adminId !== null) {
@@ -160,7 +147,6 @@
     <?php endif; ?>
 
     <div class="flex min-h-screen">
-        <!-- Section gauche - Formulaire -->
         <div class="w-full lg:w-1/2 flex items-center justify-center px-6 py-12 overflow-y-auto">
             <div class="max-w-md w-full">
                 <!-- Logo -->
@@ -184,11 +170,9 @@
                     </div>
                 <?php endif; ?>
 
-                <!-- Formulaire -->
                 <form id="loginForm" method="POST" class="space-y-6">
                     <input type="hidden" id="selectedRole" name="role" value="">
 
-                    <!-- Email -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Adresse email</label>
                         <input
@@ -201,7 +185,6 @@
                             value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
                     </div>
 
-                    <!-- Mot de passe -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
                         <div class="relative">
@@ -221,7 +204,6 @@
                         </div>
                     </div>
 
-                    <!-- Options -->
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" name="remember" class="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/20">
@@ -229,7 +211,6 @@
                         </label>
                     </div>
 
-                    <!-- Bouton connexion -->
                     <button
                         type="submit"
                         name="envoyer"
@@ -239,28 +220,22 @@
                     </button>
                 </form>
 
-                <!-- Lien retour accueil -->
                 <div class="text-center mt-6">
                     <a href="index.html" class="text-sm text-gray-500 hover:text-primary transition">← Retour à l'accueil</a>
                 </div>
 
-                <!-- Footer -->
                 <div class="text-center mt-8">
                     <p class="text-xs text-gray-400">&copy; <?php echo date('Y'); ?> NDIGITMARKET. Tous droits réservés.</p>
                 </div>
             </div>
         </div>
-
-        <!-- Section droite - Image FULL HEIGHT -->
         <div class="hidden lg:flex lg:w-1/2 relative items-center justify-center bg-gray-900">
             <img
                 src="<?= $baseUrl ?>/assets/IMAGE/LOGO.svg"
                 alt="NDIGITMARKET Logo"
                 class="w-2/3 h-auto object-contain">
-            <!-- Overlay léger -->
             <div class="absolute inset-0 bg-black/10"></div>
 
-            <!-- Texte -->
             <div class="absolute bottom-10 text-center px-6">
                 <h3 class="text-2xl font-bold text-white mb-2">NDIGITMARKET</h3>
                 <p class="text-white/80 text-sm">NDIGITMARKET est une plateforme
@@ -272,7 +247,6 @@
     </div>
 
     <script>
-        // Afficher/masquer le mot de passe
         document.addEventListener('DOMContentLoaded', function() {
             const togglePassword = document.getElementById('togglePassword');
             const passwordInput = document.getElementById('password');
@@ -288,7 +262,6 @@
             }
         });
     </script>
-
     <script src="../assets/JS/script.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </body>

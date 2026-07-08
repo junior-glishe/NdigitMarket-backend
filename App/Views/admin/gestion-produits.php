@@ -256,6 +256,25 @@
                                         'demo_url' => $p['demo_url'] ?? '',
                                         'tags' => $p['tags'] ?? '',
                                     ], JSON_HEX_APOS | JSON_HEX_QUOT);
+                                    $apercuPayload = json_encode([
+                                        'id' => (int)$p['id'],
+                                        'nom_article' => $p['nom_article'] ?? 'N/A',
+                                        'description' => $plainProductText($p['description'] ?? ''),
+                                        'prix' => $p['prix'] ?? 0,
+                                        'prix_reduction' => $p['prix_reduction'] ?? 0,
+                                        'prix_formatted' => $p['prix_formatted'],
+                                        'prix_reduction_formatted' => $p['prix_reduction_formatted'],
+                                        'nom_categorie' => $p['nom_categorie'] ?? 'N/A',
+                                        'vendeur_full_name' => $p['vendeur_full_name'],
+                                        'vendeur_email' => $p['vendeur_email'] ?? '',
+                                        'date_formatted' => $p['date_formatted'],
+                                        'image' => $p['image'] ?? '',
+                                        'fichier' => $p['fichier'] ?? '',
+                                        'demo_url' => $p['demo_url'] ?? $p['apercue'] ?? '',
+                                        'statut' => $p['statut'] ?? '',
+                                        'statut_label' => $p['statut_label'],
+                                        'tags' => $p['tags'] ?? $p['sous_categorie'] ?? '',
+                                    ], JSON_HEX_APOS | JSON_HEX_QUOT);
                                     $reviewPayload = json_encode([
                                         'id' => (int)$p['id'],
                                         'nom_article' => $p['nom_article'] ?? 'N/A',
@@ -296,9 +315,9 @@
                                         <td class="px-4 py-3 text-xs text-gray-500"><?= htmlspecialchars($p['date_formatted']) ?></td>
                                         <td class="px-4 py-3">
                                             <div class="flex items-center justify-end gap-1">
-                                                <button data-open-modal="reviewModal" data-id="<?= (int)$p['id'] ?>"
-                                                    data-product='<?= $reviewPayload ?>'
-                                                    class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center" title="Voir">
+                                                <button data-open-modal="apercuModal" data-id="<?= (int)$p['id'] ?>"
+                                                    data-apercu='<?= $apercuPayload ?>'
+                                                    class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 flex items-center justify-center" title="Aperçu complet">
                                                     <i class="fas fa-eye text-xs"></i>
                                                 </button>
                                                 <button data-open-modal="productFormModal" data-id="<?= (int)$p['id'] ?>"
@@ -387,12 +406,23 @@
 
                     <div>
                         <label class="text-xs font-semibold text-gray-600 mb-1 block">Vendeur <span class="text-red-500">*</span></label>
-                        <select name="id_vendeur" required class="w-full px-3 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm">
-                            <option value="">— Sélectionner —</option>
-                            <?php foreach ($vendeurs as $v): ?>
-                                <option value="<?= $v['id_uti'] ?>"><?= htmlspecialchars(trim($v['prenom'] . ' ' . $v['nom'])) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <div class="relative" id="vendorSearchContainer">
+                            <input type="text" id="vendorSearchInput"
+                                placeholder="Rechercher un vendeur par nom..."
+                                autocomplete="off"
+                                class="w-full px-3 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm focus:outline-none focus:border-[#0EA486]">
+                            <input type="hidden" name="id_vendeur" id="vendorIdHidden" required>
+                            <div id="vendorResults"
+                                class="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-gray-100 rounded-xl shadow-lg max-h-48 overflow-y-auto hidden">
+                            </div>
+                            <div id="vendorSelected"
+                                class="mt-2 px-3 py-2 bg-emerald-50 border border-emerald-100 rounded-lg text-sm text-emerald-700 hidden flex items-center justify-between">
+                                <span id="vendorSelectedName"></span>
+                                <button type="button" onclick="clearVendor()" class="text-emerald-500 hover:text-emerald-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <div>
@@ -575,6 +605,119 @@
         </div>
     </div>
 
+    <!-- ============ MODAL : APERÇU COMPLET DU PRODUIT ============ -->
+    <div id="apercuModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                <div>
+                    <h3 class="text-lg font-bold text-[#0F172A] flex items-center gap-2">
+                        <i class="fas fa-eye text-[#0EA486]"></i> Aperçu complet
+                    </h3>
+                    <p class="text-xs text-gray-400">Tous les détails du produit</p>
+                </div>
+                <button data-close-modal class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+                    <!-- COLONNE GAUCHE : Image + téléchargement -->
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 rounded-2xl h-72 flex items-center justify-center relative overflow-hidden border border-gray-100">
+                            <img id="apercuImage" class="w-full h-full object-cover hidden" alt="Image du produit">
+                            <i id="apercuImagePlaceholder" class="fas fa-image text-6xl text-indigo-300"></i>
+                        </div>
+
+                        <!-- Bouton télécharger ZIP -->
+                        <div id="apercuDownloadSection" class="hidden bg-gray-50 rounded-xl p-4 border border-gray-100">
+                            <p class="text-xs font-semibold text-gray-600 mb-2 flex items-center gap-2">
+                                <i class="fas fa-download text-[#0EA486]"></i> Fichier template
+                            </p>
+                            <a id="apercuDownloadLink" href="#" download
+                                class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-[#0EA486] hover:bg-[#0c8f75] text-white text-sm font-semibold transition">
+                                <i class="fas fa-file-archive"></i> Télécharger le ZIP
+                            </a>
+                        </div>
+
+                        <!-- Démo URL (bouton) -->
+                        <div id="apercuDemoSection" class="hidden">
+                            <a id="apercuDemoLink" href="#" target="_blank" rel="noopener"
+                                class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold transition border border-indigo-100">
+                                <i class="fas fa-external-link-alt"></i> <span id="apercuDemoText">Voir la démo</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE DROITE : Infos produit -->
+                    <div class="lg:col-span-3 space-y-4">
+                        <!-- Titre + statut -->
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h2 id="apercuNom" class="text-2xl font-bold text-[#0F172A]">—</h2>
+                                <p class="text-xs text-gray-400 mt-1">ID <span id="apercuId">—</span></p>
+                            </div>
+                            <span id="apercuStatutBadge" class="text-[10px] font-semibold px-2 py-1 rounded-full whitespace-nowrap">—</span>
+                        </div>
+
+                        <!-- Grille infos -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Catégorie</p>
+                                <p id="apercuCategorie" class="text-sm font-semibold text-[#0F172A]">—</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Prix</p>
+                                <p id="apercuPrix" class="text-sm font-semibold text-[#0EA486]">—</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Prix réduit</p>
+                                <p id="apercuPrixReduit" class="text-sm font-semibold text-[#0F172A]">—</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Date</p>
+                                <p id="apercuDate" class="text-sm font-semibold text-[#0F172A]">—</p>
+                            </div>
+                        </div>
+
+                        <!-- Vendeur -->
+                        <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Vendeur</p>
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-[#0EA486] rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <p id="apercuVendeur" class="text-sm font-semibold text-[#0F172A]">—</p>
+                                    <p id="apercuVendeurEmail" class="text-xs text-gray-400">—</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tags -->
+                        <div id="apercuTagsSection" class="hidden">
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Tags / Mots-clés</p>
+                            <div id="apercuTags" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Description</p>
+                            <p id="apercuDescription" class="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">—</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex items-center justify-end gap-2">
+                <button data-close-modal class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium">
+                    <i class="fas fa-times"></i> Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Sidebar mobile
         (function() {
@@ -750,6 +893,254 @@
                     .catch(() => {
                         list.innerHTML = '<div class="p-4 text-center text-sm text-red-500">Erreur de chargement.</div>';
                     });
+            });
+        })();
+
+        // =====================================================
+        // 0. MODALE APERÇU PRODUIT (data-apercu)
+        // =====================================================
+        (function() {
+            document.body.addEventListener('click', function(e) {
+                const trigger = e.target.closest('[data-apercu]');
+                if (!trigger) return;
+                let payload;
+                try {
+                    payload = JSON.parse(trigger.getAttribute('data-apercu'));
+                } catch (_) {
+                    return;
+                }
+
+                const baseUrl = window.NDIGIT_BASE_URL || '/ndigitmarket';
+
+                // Nom + ID
+                document.getElementById('apercuNom').textContent = payload.nom_article || '—';
+                document.getElementById('apercuId').textContent = payload.id || '—';
+
+                // Statut badge
+                const badge = document.getElementById('apercuStatutBadge');
+                const statusColors = {
+                    'approuve': 'bg-emerald-100 text-emerald-700',
+                    'en_attente': 'bg-yellow-100 text-yellow-700',
+                    'refuse': 'bg-red-100 text-red-700',
+                    'suspendu': 'bg-gray-100 text-gray-700'
+                };
+                const label = payload.statut_label || payload.statut || 'Inconnu';
+                badge.textContent = label;
+                badge.className = 'text-[10px] font-semibold px-2 py-1 rounded-full whitespace-nowrap ' +
+                    (statusColors[payload.statut] || 'bg-gray-100 text-gray-700');
+
+                // Catégorie
+                document.getElementById('apercuCategorie').textContent = payload.nom_categorie || '—';
+                // Prix
+                document.getElementById('apercuPrix').textContent = payload.prix_formatted || '—';
+                document.getElementById('apercuPrixReduit').textContent = payload.prix_reduction_formatted || '—';
+                // Date
+                document.getElementById('apercuDate').textContent = payload.date_formatted || '—';
+                // Vendeur
+                document.getElementById('apercuVendeur').textContent = payload.vendeur_full_name || '—';
+                document.getElementById('apercuVendeurEmail').textContent = payload.vendeur_email || '—';
+                // Description
+                document.getElementById('apercuDescription').textContent = payload.description || '—';
+
+                // Image
+                const img = document.getElementById('apercuImage');
+                const placeholder = document.getElementById('apercuImagePlaceholder');
+                if (payload.image) {
+                    img.src = baseUrl + '/' + payload.image;
+                    img.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                } else {
+                    img.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                }
+
+                // Section téléchargement ZIP
+                const dlSection = document.getElementById('apercuDownloadSection');
+                const dlLink = document.getElementById('apercuDownloadLink');
+                if (payload.fichier) {
+                    dlSection.classList.remove('hidden');
+                    dlLink.href = baseUrl + '/' + payload.fichier;
+                } else {
+                    dlSection.classList.add('hidden');
+                }
+
+                // Section démo URL
+                const demoSec = document.getElementById('apercuDemoSection');
+                const demoLink = document.getElementById('apercuDemoLink');
+                const demoText = document.getElementById('apercuDemoText');
+                if (payload.demo_url) {
+                    demoSec.classList.remove('hidden');
+                    demoLink.href = payload.demo_url;
+                    demoText.textContent = payload.demo_url.length > 50 ?
+                        payload.demo_url.substring(0, 50) + '...' :
+                        payload.demo_url;
+                } else {
+                    demoSec.classList.add('hidden');
+                }
+
+                // Tags
+                const tagsSection = document.getElementById('apercuTagsSection');
+                const tagsContainer = document.getElementById('apercuTags');
+                if (payload.tags) {
+                    const tagList = payload.tags.split(',').map(t => t.trim()).filter(t => t);
+                    if (tagList.length > 0) {
+                        tagsSection.classList.remove('hidden');
+                        tagsContainer.innerHTML = tagList.map(t =>
+                            '<span class="px-2.5 py-1 bg-gray-100 rounded-lg text-xs text-gray-600 font-medium">' +
+                            t + '</span>'
+                        ).join('');
+                    } else {
+                        tagsSection.classList.add('hidden');
+                    }
+                } else {
+                    tagsSection.classList.add('hidden');
+                }
+            });
+        })();
+
+        // =====================================================
+        // 1. RECHERCHE VENDEUR AUTOCOMPLETE (AJAX)
+        // =====================================================
+        (function() {
+            const input = document.getElementById('vendorSearchInput');
+            const results = document.getElementById('vendorResults');
+            const hidden = document.getElementById('vendorIdHidden');
+            const selected = document.getElementById('vendorSelected');
+            const selectedName = document.getElementById('vendorSelectedName');
+            let debounceTimer;
+            let selectedId = null;
+            let items = [];
+
+            function hideResults() {
+                results.classList.add('hidden');
+            }
+
+            window.clearVendor = function() {
+                selectedId = null;
+                hidden.value = '';
+                input.value = '';
+                input.classList.remove('hidden');
+                selected.classList.add('hidden');
+                input.focus();
+                hideResults();
+            };
+
+            input.addEventListener('input', function() {
+                const q = this.value.trim();
+                if (selectedId) {
+                    selectedId = null;
+                    hidden.value = '';
+                    selected.classList.add('hidden');
+                    input.classList.remove('hidden');
+                }
+                if (q.length < 2) {
+                    hideResults();
+                    return;
+                }
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    const url = (window.NDIGIT_BASE_URL || '/ndigitmarket') +
+                        '/index.php?route=admin/searchVendors&q=' + encodeURIComponent(q);
+                    fetch(url, {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                        .then(r => r.json())
+                        .then(data => {
+                            items = data.vendors || [];
+                            if (items.length === 0) {
+                                results.innerHTML =
+                                    '<div class="p-3 text-sm text-gray-400 text-center">Aucun vendeur trouvé</div>';
+                                results.classList.remove('hidden');
+                                return;
+                            }
+                            results.innerHTML = items.map(v =>
+                                '<div class="p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-50 text-sm flex items-center gap-2" data-id="' +
+                                v.id + '" data-name="' + v.full_name.replace(/'/g, "&#39;") + '">' +
+                                '<div class="w-8 h-8 rounded-full bg-[#0EA486]/10 text-[#0EA486] flex items-center justify-center text-xs font-bold">' +
+                                v.full_name.charAt(0).toUpperCase() +
+                                '</div>' +
+                                '<div><p class="font-medium text-[#0F172A]">' + v.full_name + '</p>' +
+                                '<p class="text-xs text-gray-400">' + v.email + '</p></div>' +
+                                '</div>'
+                            ).join('');
+                            results.classList.remove('hidden');
+                        })
+                        .catch(() => {
+                            results.innerHTML = '<div class="p-3 text-sm text-red-400 text-center">Erreur</div>';
+                            results.classList.remove('hidden');
+                        });
+                }, 300);
+            });
+
+            results.addEventListener('click', function(e) {
+                const item = e.target.closest('[data-id]');
+                if (!item) return;
+                const id = item.getAttribute('data-id');
+                const name = item.getAttribute('data-name');
+                selectedId = id;
+                hidden.value = id;
+                selectedName.textContent = name;
+                selected.classList.remove('hidden');
+                input.classList.add('hidden');
+                hideResults();
+            });
+
+            // Cacher les résultats au clic ailleurs
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#vendorSearchContainer')) {
+                    hideResults();
+                }
+            });
+
+            // Navigation clavier
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    const first = results.querySelector('[data-id]');
+                    if (first) first.focus();
+                }
+                if (e.key === 'Escape') hideResults();
+            });
+
+            results.addEventListener('keydown', function(e) {
+                const items = results.querySelectorAll('[data-id]');
+                const current = document.activeElement;
+                const idx = Array.from(items).indexOf(current);
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (idx < items.length - 1) items[idx + 1].focus();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (idx > 0) items[idx - 1].focus();
+                    else input.focus();
+                } else if (e.key === 'Escape') {
+                    hideResults();
+                    input.focus();
+                }
+            });
+
+            // Gérer le remplissage du vendeur en mode édition (depuis data-edit)
+            document.body.addEventListener('click', function(e) {
+                const trigger = e.target.closest('[data-open-modal="productFormModal"][data-edit]');
+                if (!trigger) return;
+                let payload;
+                try {
+                    payload = JSON.parse(trigger.getAttribute('data-edit'));
+                } catch (_) {
+                    return;
+                }
+                if (payload.id_vendeur && (payload.vendeur_full_name || payload.nom_vendeur)) {
+                    const name = payload.vendeur_full_name || payload.nom_vendeur || '';
+                    clearVendor();
+                    hidden.value = payload.id_vendeur;
+                    selectedId = payload.id_vendeur;
+                    selectedName.textContent = name;
+                    selected.classList.remove('hidden');
+                    input.classList.add('hidden');
+                }
             });
         })();
     </script>

@@ -1,33 +1,5 @@
 <?php
-/**
- * NDIGITMARKET - AdminController (façade)
- *
- * Le controller admin d'origine (1300+ lignes) a été découpé par domaine
- * en traits situés dans App\Controllers\Admin\Traits.
- *
- * L'API publique (noms de méthodes) est strictement identique — le routeur
- * de public/index.php continue de dispatcher via method_exists() sans
- * aucune modification. Ce fichier ne fait que composer les responsabilités.
- *
- * Domaines :
- *   - AdminHelpers  : utilitaires internes (auth, JSON, formats, logs)
- *   - Dashboard     : tableau de bord principal
- *   - Users         : gestion des utilisateurs
- *   - Vendors       : gestion des vendeurs
- *   - Products      : gestion des produits
- *   - Orders        : gestion des commandes
- *   - Commissions   : commissions et finances
- *   - Categories    : gestion des catégories
- *   - Reviews       : modération des avis
- *   - Notifications : notifications système
- *   - Reports       : rapports et statistiques
- *   - Settings      : paramètres système
- *   - Logs          : logs d'audit
- *   - Contents      : gestion des contenus
- *   - Withdrawals   : demandes de retrait
- *   - BulkActions   : actions groupées
- *   - PageDispatch  : dispatcher générique page($pageName)
- */
+
 
 namespace App\Controllers\Admin;
 
@@ -50,10 +22,12 @@ use App\Controllers\Admin\Traits\ContentsTrait;
 use App\Controllers\Admin\Traits\WithdrawalsTrait;
 use App\Controllers\Admin\Traits\BulkActionsTrait;
 use App\Controllers\Admin\Traits\PageDispatchTrait;
+use App\Controllers\Admin\Traits\ProfileTrait;
 
 class AdminController
 {
     use AdminHelpersTrait;
+    use ProfileTrait;
     use DashboardTrait;
     use UsersTrait;
     use VendorsTrait;

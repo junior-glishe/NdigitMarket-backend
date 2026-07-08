@@ -1,8 +1,5 @@
 <?php
-/**
- * NDIGITMARKET - Admin trait : Categories
- * CRUD complet des catégories (respecte la colonne `image_cat` de la BDD).
- */
+
 
 namespace App\Controllers\Admin\Traits;
 
@@ -68,7 +65,7 @@ trait CategoriesTrait
         // BUG FIX : la version précédente utilisait la colonne `image`
         // alors que la BDD a `image_cat`.
         $db->prepare("INSERT INTO categories (nom_categorie, sous_categories, image_cat) VALUES (?, ?, ?)")
-           ->execute([$nom, $sc, $imageName]);
+            ->execute([$nom, $sc, $imageName]);
 
         $this->logAction('add_category', (int)$db->lastInsertId(), "Catégorie ajoutée : $nom");
         $this->jsonResponse(['success' => true, 'message' => 'Catégorie ajoutée']);
@@ -92,7 +89,7 @@ trait CategoriesTrait
         }
 
         $db->prepare("UPDATE categories SET nom_categorie = ?, sous_categories = ?, image_cat = ? WHERE id = ?")
-           ->execute([$nom, $sc, $img, $id]);
+            ->execute([$nom, $sc, $img, $id]);
 
         $this->logAction('update_category', $id, "Catégorie mise à jour : $nom");
         $this->jsonResponse(['success' => true, 'message' => 'Catégorie mise à jour']);
@@ -118,9 +115,7 @@ trait CategoriesTrait
         $this->jsonResponse(['success' => true, 'message' => 'Catégorie supprimée']);
     }
 
-    /**
-     * Petit helper d'upload sécurisé (extensions image usuelles).
-     */
+
     private function handleUpload(array $file, string $subdir): string
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return '';
