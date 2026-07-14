@@ -93,8 +93,11 @@
                     }
 
                     if ($passwordValid) {
-                        $adminRole = strtolower(trim((string) ($admin['role'] ?? '')));
-                        if ($adminRole !== 'admin') {
+                        $adminRole = \App\Core\Permission::normalizeRole((string) ($admin['role'] ?? ''));
+
+                        // Vérifier que le rôle est valide (existe dans le système RBAC)
+                        $validRoles = ['Super Admin', 'Admin', 'Modérateur', 'Support'];
+                        if (!in_array($adminRole, $validRoles)) {
                             $error = true;
                             $errorMessage = "Accès réservé aux administrateurs.";
                         } else {

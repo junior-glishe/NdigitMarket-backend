@@ -36,13 +36,8 @@
                 </div>
             </div>
             <div class="flex items-center gap-3">
-                <span class="text-xs text-gray-400 hidden lg:inline-flex items-center gap-1">
-                    <i class="fas fa-sync-alt text-[#0EA486] text-xs"></i> Mis à jour
-                </span>
-                <button class="relative w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 transition flex items-center justify-center">
-                    <i class="fas fa-bell text-gray-600"></i>
-                    <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-                </button>
+                
+                
                 <div class="w-9 h-9 rounded-full bg-[#0EA486] text-white flex items-center justify-center font-semibold text-sm">
                     A
                 </div>

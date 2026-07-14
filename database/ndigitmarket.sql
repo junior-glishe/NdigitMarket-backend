@@ -91,7 +91,17 @@ INSERT INTO `admin` (`id_gestion`, `nom`, `email`, `mdp`, `image_auteur`, `role`
 (1, 'NTECH DIGIT', 'missambounawane8@gmail.com', '111', 'uploads/rtyf.png', 'Admin');
 
 -- --------------------------------------------------------
+INSERT INTO `admin`
+(`id_gestion`, `nom`, `email`, `mdp`, `image_auteur`, `role`)
+VALUES
 
+(1, 'NTECH DIGIT', 'missambounawane8@gmail.com', '$2y$10$hash_super_admin', 'uploads/rtyf.png', 'Super Admin'),
+
+(2, 'Administrateur Principal', 'admin@ndigitmarket.com', '$2y$10$hash_admin', 'uploads/admin.png', 'Admin'),
+
+(3, 'Modérateur Produits', 'moderateur@ndigitmarket.com', '$2y$10$hash_moderateur', 'uploads/moderateur.png', 'Modérateur'),
+
+(4, 'Support Client', 'support@ndigitmarket.com', '$2y$10$hash_support', 'uploads/support.png', 'Support');
 --
 -- Structure de la table `categories`
 --

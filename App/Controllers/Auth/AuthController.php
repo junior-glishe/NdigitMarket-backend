@@ -1,4 +1,5 @@
 <?php
+
 /**
  * NDIGITMARKET - Controller d'authentification
  *
@@ -17,6 +18,7 @@ use PDO;
 class AuthController
 {
     private PDO $db;
+    private array $currentAccount = [];
 
     public function __construct(PDO $db)
     {
@@ -40,7 +42,15 @@ class AuthController
         }
 
         $account = (new User($this->db))->findByEmail($email);
-        if (!$account || !$this->verifyPassword($password, (string) $account['password'])) {
+
+        if (!$account) {
+            $this->fail('Email ou mot de passe incorrect.');
+        }
+
+        // Sauvegarder le compte AVANT la vérification du mot de passe
+        $this->currentAccount = $account;
+
+        if (!$this->verifyPassword($password, (string) $account['password'])) {
             $this->fail('Email ou mot de passe incorrect.');
         }
 
@@ -50,9 +60,8 @@ class AuthController
 
         session_regenerate_id(true);
 
-        // La colonne `role` en base peut contenir 'Admin', 'ADMIN', 'admin', etc.
-        // On normalise pour que le switch ci-dessous fonctionne dans tous les cas.
-        $role = strtolower(trim((string) $account['role']));
+        // Normaliser le rôle pour gérer les variations de casse
+        $role = \App\Core\Permission::normalizeRole((string) $account['role']);
 
         $_SESSION['user'] = [
             'id'    => $account['id'],
@@ -65,21 +74,8 @@ class AuthController
         $_SESSION['user_role'] = $role;
         $_SESSION['email']     = $account['email'];
 
-        switch ($role) {
-            case 'admin':
-                $_SESSION['admin'] = 'oui';
-                $this->redirect('/index.php?route=admin/dashboard');
-                break;
-            case 'moderator':
-                $this->redirect('/index.php?route=moderator/dashboard');
-                break;
-            case 'support':
-                $this->redirect('/index.php?route=support/dashboard');
-                break;
-            default:
-                session_destroy();
-                $this->fail('Rôle inconnu.');
-        }
+        // Redirection selon le rôle (tous vers le dashboard admin unifié)
+        $this->redirect('/index.php?route=admin/dashboard');
     }
 
     public function logout(): void
@@ -96,16 +92,46 @@ class AuthController
         $this->redirect('/');
     }
 
-    // -----------------------------------------------------------------
     // Helpers privés
-    // -----------------------------------------------------------------
 
     private function verifyPassword(string $plain, string $stored): bool
     {
         if ($stored === '') return false;
-        if (password_verify($plain, $stored)) return true;
-        // Migration douce depuis mots de passe en clair
-        return hash_equals($stored, $plain);
+
+        $accountId = isset($this->currentAccount['id']) ? (int) $this->currentAccount['id'] : 0;
+
+        // Vérifier avec password_verify (pour les hashs modernes)
+        if (password_verify($plain, $stored)) {
+            // Si le mot de passe était en clair, le re-hacher automatiquement
+            if (password_get_info($stored)['algo'] === null && $accountId > 0) {
+                $hashed = password_hash($plain, PASSWORD_DEFAULT);
+                $this->updatePasswordHash($accountId, $hashed);
+            }
+            return true;
+        }
+
+        // Migration douce depuis mots de passe en clair (ancien système)
+        if (hash_equals($stored, $plain)) {
+            // Migrer vers un hash sécurisé
+            if ($accountId > 0) {
+                $hashed = password_hash($plain, PASSWORD_DEFAULT);
+                $this->updatePasswordHash($accountId, $hashed);
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    private function updatePasswordHash(int $id, string $hashedPassword): void
+    {
+        try {
+            $adminModel = new \App\Models\AdminModel($this->db);
+            $adminModel->updatePassword($id, $hashedPassword);
+        } catch (\Exception $e) {
+            // Log l'erreur mais ne bloque pas la connexion
+            error_log("Erreur migration mot de passe admin #$id: " . $e->getMessage());
+        }
     }
 
     private function fail(string $message): void

@@ -4,7 +4,7 @@
  * NDIGITMARKET - Front controller
  *
  * Point d'entrée unique. Charge la configuration, initialise l'autoloader
- * PSR-4, puis délègue le dispatch à App\Core\Router.
+
  */
 
 declare(strict_types=1);

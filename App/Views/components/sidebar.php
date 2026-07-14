@@ -5,8 +5,19 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$role = $_SESSION['user_role'] ?? null;
+// Charger le helper de vues pour les permissions
+require_once __DIR__ . '/../../Core/ViewHelper.php';
+
+// Importer les fonctions helper
+use function App\Core\can;
+use function App\Core\canAny;
+
+$role = \App\Core\Auth::role();
 $currentPage = $currentPage ?? '';
+?>
+<?php
+// Récupérer les permissions de l'utilisateur pour éviter les appels répétés
+$userPermissions = \App\Core\Auth::permissions();
 ?>
 
 <style>
@@ -60,6 +71,12 @@ $currentPage = $currentPage ?? '';
 
     .sidebar-link.active i {
         color: #0EA486;
+    }
+
+    .sidebar-link.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
     }
 
     /* ===== SIDEBAR MOBILE ===== */
@@ -119,83 +136,114 @@ $currentPage = $currentPage ?? '';
         </div>
 
         <nav class="space-y-0.5">
-            <?php if ($role === 'admin'): ?>
-
+            <?php if (\App\Core\Auth::hasPermission('dashboard.view')): ?>
                 <a href="<?= BASE_URL ?>/index.php?route=admin/dashboard"
                     class="sidebar-link <?= $currentPage === 'dashboard' ? 'active' : '' ?>">
                     <i class="fas fa-th-large"></i> Tableau de bord
                 </a>
+            <?php endif; ?>
 
+            <?php if (\App\Core\Auth::hasAnyPermission(['users.view', 'vendors.view', 'products.view', 'orders.view'])): ?>
                 <h4 class="mt-5 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">Gestion</h4>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-utilisateurs"
-                    class="sidebar-link <?= $currentPage === 'gestion-utilisateurs' ? 'active' : '' ?>">
-                    <i class="fas fa-users"></i> Gestion utilisateur
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('users.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-utilisateurs"
+                        class="sidebar-link <?= $currentPage === 'gestion-utilisateurs' ? 'active' : '' ?>">
+                        <i class="fas fa-users"></i> Gestion utilisateur
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-vendeur"
-                    class="sidebar-link <?= $currentPage === 'gestion-vendeur' ? 'active' : '' ?>">
-                    <i class="fas fa-store"></i> Gestion vendeur
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('vendors.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-vendeur"
+                        class="sidebar-link <?= $currentPage === 'gestion-vendeur' ? 'active' : '' ?>">
+                        <i class="fas fa-store"></i> Gestion vendeur
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-produits"
-                    class="sidebar-link <?= $currentPage === 'gestion-produits' ? 'active' : '' ?>">
-                    <i class="fas fa-file-code"></i> Produits & Templates
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('products.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-produits"
+                        class="sidebar-link <?= $currentPage === 'gestion-produits' ? 'active' : '' ?>">
+                        <i class="fas fa-file-code"></i> Produits & Templates
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-commande"
-                    class="sidebar-link <?= $currentPage === 'gestion-commande' ? 'active' : '' ?>">
-                    <i class="fas fa-shopping-cart"></i> Gestion commande
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('orders.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/gestion-commande"
+                        class="sidebar-link <?= $currentPage === 'gestion-commande' ? 'active' : '' ?>">
+                        <i class="fas fa-shopping-cart"></i> Gestion commande
+                    </a>
+                <?php endif; ?>
+            <?php endif; ?>
 
+            <?php if (\App\Core\Auth::hasAnyPermission(['finance.view', 'categories.view', 'advertisements.view', 'banners.view', 'notifications.view'])): ?>
                 <h4 class="mt-5 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">
                     Finances & Contenu
                 </h4>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/financieres-commission"
-                    class="sidebar-link <?= $currentPage === 'financieres-commission' ? 'active' : '' ?>">
-                    <i class="fas fa-coins"></i> Financières & commission
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('finance.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/financieres-commission"
+                        class="sidebar-link <?= $currentPage === 'financieres-commission' ? 'active' : '' ?>">
+                        <i class="fas fa-coins"></i> Financières & commission
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/categorie"
-                    class="sidebar-link <?= $currentPage === 'categorie' ? 'active' : '' ?>">
-                    <i class="fas fa-tags"></i> Catégorie
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('categories.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/categorie"
+                        class="sidebar-link <?= $currentPage === 'categorie' ? 'active' : '' ?>">
+                        <i class="fas fa-tags"></i> Catégorie
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/contenus"
-                    class="sidebar-link <?= $currentPage === 'contenus' ? 'active' : '' ?>">
-                    <i class="fas fa-newspaper"></i> Contenus
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('advertisements.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/contenus"
+                        class="sidebar-link <?= $currentPage === 'contenus' ? 'active' : '' ?>">
+                        <i class="fas fa-newspaper"></i> Contenus
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/notifications"
-                    class="sidebar-link <?= $currentPage === 'notifications' ? 'active' : '' ?>">
-                    <i class="fas fa-bell"></i> Notifications
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('notifications.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/notifications"
+                        class="sidebar-link <?= $currentPage === 'notifications' ? 'active' : '' ?>">
+                        <i class="fas fa-bell"></i> Notifications
+                    </a>
+                <?php endif; ?>
+            <?php endif; ?>
 
+            <?php if (\App\Core\Auth::hasAnyPermission(['statistics.view', 'reviews.view', 'settings.view', 'logs.view', 'admins.view'])): ?>
                 <h4 class="mt-5 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">
                     Analyse & Système
                 </h4>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/rapport-stat"
-                    class="sidebar-link <?= $currentPage === 'rapport-stat' ? 'active' : '' ?>">
-                    <i class="fas fa-chart-pie"></i> Statistique & rapport
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('statistics.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/rapport-stat"
+                        class="sidebar-link <?= $currentPage === 'rapport-stat' ? 'active' : '' ?>">
+                        <i class="fas fa-chart-pie"></i> Statistique & rapport
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/avis-commentaires"
-                    class="sidebar-link <?= $currentPage === 'avis-commentaires' ? 'active' : '' ?>">
-                    <i class="fas fa-comment-dots"></i> Avis / Commentaire
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('reviews.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/avis-commentaires"
+                        class="sidebar-link <?= $currentPage === 'avis-commentaires' ? 'active' : '' ?>">
+                        <i class="fas fa-comment-dots"></i> Avis / Commentaire
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/parametres-systeme"
-                    class="sidebar-link <?= $currentPage === 'parametres-systeme' ? 'active' : '' ?>">
-                    <i class="fas fa-cog"></i> Paramètre système
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('settings.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/parametres-systeme"
+                        class="sidebar-link <?= $currentPage === 'parametres-systeme' ? 'active' : '' ?>">
+                        <i class="fas fa-cog"></i> Paramètre système
+                    </a>
+                <?php endif; ?>
 
-                <a href="<?= BASE_URL ?>/index.php?route=admin/logs-audit"
-                    class="sidebar-link <?= $currentPage === 'logs-audit' ? 'active' : '' ?>">
-                    <i class="fas fa-history"></i> Logs & audit trail
-                </a>
+                <?php if (\App\Core\Auth::hasPermission('logs.view')): ?>
+                    <a href="<?= BASE_URL ?>/index.php?route=admin/logs-audit"
+                        class="sidebar-link <?= $currentPage === 'logs-audit' ? 'active' : '' ?>">
+                        <i class="fas fa-history"></i> Logs & audit trail
+                    </a>
+                <?php endif; ?>
+            <?php endif; ?>
 
+            <?php if (\App\Core\Auth::hasPermission('profile.view')): ?>
                 <h4 class="mt-5 mb-2 text-xs font-semibold text-gray-400 uppercase tracking-wider">
                     Mon Compte
                 </h4>
@@ -204,7 +252,6 @@ $currentPage = $currentPage ?? '';
                     class="sidebar-link <?= $currentPage === 'profil' ? 'active' : '' ?>">
                     <i class="fas fa-user-circle"></i> Profil
                 </a>
-
             <?php endif; ?>
         </nav>
         <div class="mt-8 pt-6 border-t border-gray-100">
@@ -214,8 +261,8 @@ $currentPage = $currentPage ?? '';
                         <?= strtoupper(substr($_SESSION['user_name'] ?? 'A', 0, 1)) ?>
                     </div>
                     <div>
-                        <p class="text-sm font-semibold"><?= $_SESSION['user_name'] ?? 'Administrateur' ?></p>
-                        <p class="text-[11px] text-gray-400"><?= ucfirst($role ?? 'Invité') ?></p>
+                        <p class="text-sm font-semibold"><?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrateur') ?></p>
+                        <p class="text-[11px] text-gray-400"><?= htmlspecialchars($role ?? 'Invité') ?></p>
                     </div>
                 </div>
                 <a href="<?= BASE_URL ?>/index.php?route=logout"
